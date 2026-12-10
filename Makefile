@@ -158,6 +158,10 @@ kind-bootstrap-delete-clusters: ## Delete clusters created from a bootstrap targ
 kind-bootstrap-deploy-addons: ## Deploy addons to bootstrap clusters.
 	RUN_MODE="deploy-addons" ./build/manage-clusters.sh
 
+.PHONY: kind-deploy-cmao
+kind-deploy-cmao: ## Deploy the ClusterManagementAddOns to the hub cluster.
+	KUBECONFIG=$(KIND_KUBECONFIG) kubectl apply -f config/manager/clustermanagementaddon.yaml
+
 .PHONY: kind-deploy-addons
 kind-deploy-addons: ## Apply ManagedClusterAddon manifests to hub to deploy governance addons to a managed cluster.
 	@echo "Creating ManagedClusterAddon for managed cluster $(CLUSTER_NAME)"
@@ -247,7 +251,7 @@ kind-regenerate-controller: manifests generate kustomize $(KIND_KUBECONFIG) ## R
 	mv config/default/kustomization.yaml.tmp config/default/kustomization.yaml
 	KUBECONFIG=$(KIND_KUBECONFIG) kubectl delete -n $(CONTROLLER_NAMESPACE) pods -l=app=governance-policy-addon-controller
 
-OCM_PREP_TARGETS := kind-deploy-registration-operator-hub kind-deploy-registration-operator-managed kind-approve-cluster
+OCM_PREP_TARGETS := kind-deploy-registration-operator-hub kind-deploy-registration-operator-managed kind-approve-cluster kind-deploy-cmao
 .PHONY: kind-prep-ocm
 kind-prep-ocm: $(OCM_PREP_TARGETS) ## Install OCM registration pieces and connect the clusters
 
