@@ -116,11 +116,6 @@ var _ = BeforeSuite(func(ctx SpecContext) {
 		"governance-standalone-hub-templating": case3ClusterManagementAddOnDefaultCR,
 	}
 
-	for addonName, addonCR := range addonMap {
-		By("Deploying the default " + addonName + " ClusterManagementAddon to the hub cluster")
-		Kubectl(c, "apply", "-f", addonCR)
-	}
-
 	DeferCleanup(func() {
 		for addonName, addonCR := range addonMap {
 			By("Deleting the default " + addonName + " ClusterManagementAddon from the hub cluster")
