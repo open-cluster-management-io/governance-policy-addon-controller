@@ -1,0 +1,24 @@
+---
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ClusterManagementAddOn
+metadata:
+  labels:
+    app: {{ .Chart.Name }}
+  name: config-policy-controller
+spec: {}
+---
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ClusterManagementAddOn
+metadata:
+  labels:
+    app: {{ .Chart.Name }}
+  name: governance-policy-framework
+spec: {}
+---
+apiVersion: addon.open-cluster-management.io/v1alpha1
+kind: ClusterManagementAddOn
+metadata:
+  labels:
+    app: {{ .Chart.Name }}
+  name: governance-standalone-hub-templating
+spec: {}

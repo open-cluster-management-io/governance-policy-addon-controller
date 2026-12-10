@@ -1,5 +1,6 @@
 resources:
 - manager.yaml
+- clustermanagementaddon.yaml
 
 generatorOptions:
   disableNameSuffixHash: true
