@@ -13,8 +13,41 @@ env:
   REPOSITORY: ${{ github.repository }}
 
 jobs:
+  image:
+    name: Build and push ${{ matrix.arch }} image
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Build image
+        env:
+          PLATFORM: ${{ matrix.arch }}
+          TAG: ${{ github.ref_name }}-${{ matrix.arch }}
+        run: make build-images
+
+      - name: Push image
+        env:
+          DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+          DOCKER_USER: ${{ secrets.DOCKER_USER }}
+          ARCH_TAG: ${{ github.ref_name }}-${{ matrix.arch }}
+        run: |
+          REPO_NAME="${REPOSITORY#*/}"
+
+          echo "${DOCKER_PASSWORD}" | docker login quay.io --username "${DOCKER_USER}" --password-stdin
+          docker push "quay.io/open-cluster-management/${REPO_NAME}:${ARCH_TAG}"
+
   release:
     name: Release
+    needs: image
     runs-on: ubuntu-latest
     steps:
       - name: Setup environment variables
@@ -42,17 +75,17 @@ jobs:
             --destination .
           echo "CHART_PACKAGE=${REPO_NAME}-${SEMANTIC_TAG}.tgz" >> ${GITHUB_ENV}
 
-      - name: Build images
-        run: |
-          make build-images
-
-      - name: Push image
+      - name: Publish multi-arch manifest
         env:
           DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
           DOCKER_USER: ${{ secrets.DOCKER_USER }}
         run: |
           echo "${DOCKER_PASSWORD}" | docker login quay.io --username "${DOCKER_USER}" --password-stdin
-          docker push "${IMAGE_PATH}"
+          docker manifest create "${IMAGE_PATH}" "${IMAGE_PATH}-amd64" "${IMAGE_PATH}-arm64"
+          docker manifest annotate "${IMAGE_PATH}" "${IMAGE_PATH}-amd64" --os linux --arch amd64
+          docker manifest annotate "${IMAGE_PATH}" "${IMAGE_PATH}-arm64" --os linux --arch arm64 --variant v8
+          docker manifest push "${IMAGE_PATH}"
+          docker manifest inspect "${IMAGE_PATH}"
 
       - name: Publish release
         uses: softprops/action-gh-release@v3
